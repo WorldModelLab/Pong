@@ -2,11 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<script>
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const root = document.documentElement;
+root.dataset.theme = systemDark.matches ? 'dark' : 'light';
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Watch six Pong policies play the same ball. Compare learning from replay, simulated practice and planning.">
 <title>Pong · World Model Lab</title>
 <style>
 :root{--ink:#132e2c;--dim:#475e5c;--blue:#244bba;--paper:#faf9f4;--line:#ced8d1;--green:#c5ef84;--night:#10322f}
+html{color-scheme:light;background:var(--paper);
+ --policy0:#b45320;--policy1:#3054c4;--policy2:#79549b;--policy3:#007463;--policy4:#976a10;--policy5:#49748a}
+html[data-theme=dark]{color-scheme:dark;--ink:#e9f4ee;--dim:#b5c8c1;--paper:#101a19;--line:#364b47;--blue:#9dbaff;
+ --policy0:#ffa977;--policy1:#90b2ff;--policy2:#cda8ff;--policy3:#58dcba;--policy4:#f2cc73;--policy5:#8fc7db}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
 main{width:min(1060px,91%);margin:auto}
@@ -69,27 +79,53 @@ td,th{padding:10px 5px;border-bottom:1px solid var(--line)}td:first-child,th:fir
 .scroll{overflow-x:auto}footer{font-size:.94rem;padding:20px 0 40px}.downloads{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:800px){.grid,.chartgrid{grid-template-columns:1fr;gap:20px}.facts{grid-template-columns:1fr;gap:17px}.method{grid-template-columns:42px 1fr}.method svg{width:42px;height:42px}section,#methods{padding:30px 0}nav{gap:14px}.chartgrid{gap:30px}.courts{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}}
 @media(max-width:570px){#paperInfo{grid-template-columns:1fr}.courts{gap:12px}.court .row{display:grid;gap:2px}.court .row b{font-size:.88rem}.court .row output,.court .caption{font-size:.8rem}.court svg{max-height:138px}.court{padding-top:8px}header{padding:16px 0}nav a{font-size:.85rem}.controls{position:sticky;bottom:0;background:var(--night);padding:12px 0;z-index:1}.showcase .tools{gap:7px}.showcase select{padding:5px}.barRow{grid-template-columns:110px 1fr 55px;font-size:.85rem;gap:6px}.controls output{font-size:.9rem}.showcase .tools button{padding:6px 8px}.method .small{font-size:.89rem}.tools{gap:5px}button{padding:8px 10px}.showcase .row{gap:9px}}
+[data-theme=dark] :is(.method svg,.bar,.result){background:#223633}
+[data-theme=dark] .facts article{border-color:var(--line)}
+[data-theme=dark] :is(button,select):not(.showcase *):not([aria-pressed=true]){background:#1b2b29;border-color:#57706a}
+[data-theme=dark] #budgets button[aria-pressed=true]{color:#102040}
+[data-theme=dark] #keys button[aria-pressed=false]{color:var(--dim)}
+#light{border-radius:50%;height:38px;width:38px;padding:0;display:grid;place-items:center;margin-left:8px}
+#light[aria-pressed=true]{color:#855600;background:#fff3cc;border-color:#dfcd92}
+#light[aria-pressed=false] .rays{display:none}
+header nav{margin-left:auto}
+@media(max-width:680px){header nav{order:3;width:100%;margin:0;gap:6px}header{gap:10px}#light{margin:0}}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 21 10 11 18 19 26 8" fill="none" stroke="#234cb5" stroke-width="2.5"/><circle cx="26" cy="8" r="4" fill="#234cb5"/><path d="M16 25h12" stroke="#173534" stroke-width="4"/></svg>World Model Lab</div>
-<nav><a href="#methods">Methods</a><a href="#benchmark">Benchmark</a><a href="#replays">Replays</a><a href="#results">Graphs</a></nav></header>
+<header><div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 21 10 11 18 19 26 8" fill="none" stroke="var(--blue)" stroke-width="2.5"/><circle cx="26" cy="8" r="4" fill="var(--blue)"/><path d="M16 25h12" stroke="currentColor" stroke-width="4"/></svg>World Model Lab</div>
+<nav><a href="#methods">Methods</a><a href="#benchmark">Benchmark</a><a href="#replays">Replays</a><a href="#results">Graphs</a></nav>
+<button id="light" type="button" aria-label="Light mode" aria-pressed="false">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<path d="M9 17c0-3-3-3.5-3-8a6 6 0 0 1 12 0c0 4.5-3 5-3 8H9ZM10 20h4m-3 2h2"/>
+<path class="rays" d="M1 9h2m18 0h2M3 2l1.5 1.5M21 2l-1.5 1.5M3 16l1.5-1.5M21 16l-1.5-1.5"/>
+</svg></button></header>
+<script>
+const light = document.getElementById('light');
+function setLight(on){
+ root.dataset.theme = on ? 'light' : 'dark';
+ light.setAttribute('aria-pressed', String(on));
+ light.title = on ? 'Turn light off' : 'Turn light on';
+}
+setLight(!systemDark.matches);
+systemDark.addEventListener('change', event => setLight(!event.matches));
+light.onclick = () => setLight(root.dataset.theme === 'dark');
+</script>
 <section id="methods">
 <div class="label">Pong</div>
 <h1>When does imagining<br> help you <em>catch a ball?</em></h1>
 <p class="lead">A paddle has six moves to meet a bouncing ball. Four agents play. Two learn which move to make through reinforcement learning (RL). Two use model predictive control (MPC) to plan before each move.</p>
 <div class="grid">
-<article class="method" style="--c:#b45320">
+<article class="method" style="--c:var(--policy0)">
 <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 16a16 16 0 1 1-3 15M12 7v11h11"/><path d="M20 32v-5m6 5V18m6 14v-9" stroke-width="3"/></svg>
 <div><h3>Model-free RL</h3><p>It learns a score for each move by replaying past rounds. During a game it looks up the scores for this situation and takes the best move.</p></div></article>
-<article class="method" style="--c:#3054c4">
+<article class="method" style="--c:var(--policy1)">
 <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="27" r="4"/><path d="M16 26 35 12M16 27h19M16 28l19 12" stroke-dasharray="4 3"/><circle cx="39" cy="12" r="3"/><circle cx="39" cy="27" r="3" fill="currentColor"/><circle cx="39" cy="41" r="3"/></svg>
 <div><h3>Model-based RL</h3><p>It learns how the ball and paddle move. It uses that model to practice new rounds, then plays using the same kind of score table as the first agent.</p></div></article>
-<article class="method" style="--c:#79549b">
+<article class="method" style="--c:var(--policy2)">
 <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 12h38M7 40h38M9 30l15-18 16 19"/><circle cx="9" cy="30" r="3" fill="currentColor"/><path d="M42 23v13" stroke-width="4"/></svg>
 <div><h3>Known MPC</h3><p>It gets the exact rules. It checks possible futures, takes one move and plans again. This shows what a planner can achieve with perfect physics.</p></div></article>
-<article class="method" style="--c:#007463">
+<article class="method" style="--c:var(--policy3)">
 <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 12h38M7 40h38M9 30l15-18 16 19" stroke-dasharray="4 3"/><circle cx="9" cy="30" r="3" fill="currentColor"/><path d="M42 23v13" stroke-width="4"/></svg>
 <div><h3>Learned MPC</h3><p>It uses the same search with rules learned from practice. If it never saw a move work, it may wrongly predict that the paddle will stay still.</p></div></article>
 </div>
@@ -163,7 +199,7 @@ const papers=[
 ];
 const $=id=>document.getElementById(id);
 const names=['Model-free RL','Model-based RL','Known MPC','Learned MPC','Joint MPC','Edge practice'];
-const colors=['#b45320','#3054c4','#79549b','#007463','#976a10','#49748a'];
+const colors=['var(--policy0)','var(--policy1)','var(--policy2)','var(--policy3)','var(--policy4)','var(--policy5)'];
 const pct=n=>(n+1e-9).toFixed(1)+'%';
 const press=(el,yes)=>el.setAttribute('aria-pressed', String(yes));
 const options=(el,items)=>items.forEach(([value,label])=>el.add(new Option(label,value)));
@@ -259,8 +295,8 @@ function graph(){
  const w=Math.max(300,Math.min(880,$('curve').clientWidth||680)),H=285;
  $('curve').setAttribute('viewBox','0 0 '+w+' '+H);
  const x=i=>48+(w-80)*i/4,y=v=>226-2.02*v;
- let g='<g font-size="13" font-family="system-ui" fill="#475e5c">';
- for(let n=0;n<=100;n+=25)g+='<text x="39" y="'+(y(n)+4)+'" text-anchor="end">'+n+'%</text><path d="M48 '+y(n)+'H'+(w-24)+'" stroke="#ccd6cf"/>';
+ let g='<g font-size="13" font-family="system-ui" fill="var(--dim)">';
+ for(let n=0;n<=100;n+=25)g+='<text x="39" y="'+(y(n)+4)+'" text-anchor="end">'+n+'%</text><path d="M48 '+y(n)+'H'+(w-24)+'" stroke="var(--line)"/>';
  sizes.forEach((n,i)=>{
   g+='<text x="'+x(i)+'" y="249" text-anchor="middle">'+(6*n).toLocaleString('en-US')+'</text>';
   if(n===selected)g+='<path d="M'+x(i)+' 15V226" stroke="#7e918d" stroke-dasharray="4 4"/>';
@@ -270,7 +306,7 @@ function graph(){
    if(!enabled[i])continue;
    const coords=sizes.map((n,j)=>[x(j),y(DATA.curve[n][i].catch)]);
    g+='<polyline points="'+coords.map(p=>p.join(',')).join(' ')+'" stroke="'+colors[i]+'" fill="none" stroke-width="2.8" stroke-dasharray="'+['none','none','3 4','none','8 4'][i]+'"/>';
-   coords.forEach(([a,b],j)=>{g+='<circle cx="'+a+'" cy="'+b+'" r="'+(sizes[j]===selected?5:3.5)+'" fill="'+colors[i]+'" stroke="#faf9f4"><title>'+names[i]+' · '+pct(DATA.curve[sizes[j]][i].catch)+'</title></circle>'})
+   coords.forEach(([a,b],j)=>{g+='<circle cx="'+a+'" cy="'+b+'" r="'+(sizes[j]===selected?5:3.5)+'" fill="'+colors[i]+'" stroke="var(--paper)"><title>'+names[i]+' · '+pct(DATA.curve[sizes[j]][i].catch)+'</title></circle>'})
  }
  $('curve').innerHTML=g;
  $('budgetText').textContent='At '+(6*selected).toLocaleString('en-US')+' practice moves, '+DATA.curve[selected].map((s,i)=>enabled[i]?names[i]+' '+pct(s.catch):'').filter(Boolean).join(' · ')+'.';
